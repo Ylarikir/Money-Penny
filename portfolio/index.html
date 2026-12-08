@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: working tool, sibling of Money Penny. IDEA: a timesheet ledger + delivery plan.
+   COLOUR/TYPE: IOXIO navy + mint, Poppins (same as Money Penny). LAYOUT: tabs, tables, drawer-free dialogs. */
+:root{--bg:#0F1C24;--surface:#132430;--surface2:#18303F;--ink:#fff;--text:#EEF2F0;--muted:#7F9AA6;--soft:#C9D3D8;--line:#22384A;
+  --accent:#9BF9C2;--accent-ink:#0F1C24;--accent-soft:rgba(155,249,194,.12);--teal:#1AA6B7;--warn:#F5C979;--danger:#FF8F85;--r:12px;color-scheme:dark}
+:root[data-theme="light"]{--bg:#EEF2F0;--surface:#fff;--surface2:#F4F7F6;--ink:#0F1C24;--text:#132430;--muted:#4A5C68;--soft:#4A5C68;--line:#C9D3D8;
+  --accent:#0F1C24;--accent-ink:#9BF9C2;--accent-soft:rgba(26,166,183,.12);--teal:#137F8C;--warn:#8A5A00;--danger:#B23A31;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:14.5px/1.55 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+a{color:var(--teal)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 16px;border-radius:999px;font-weight:600;font-size:13.5px;cursor:pointer;white-space:nowrap;min-height:38px}
+.btn:hover{border-color:var(--teal)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--teal)}.btn.sm{padding:4px 12px;font-size:12.5px;min-height:30px}
+.btn.danger{color:var(--danger);background:transparent;border-color:transparent}.btn.danger.armed{background:var(--danger);color:var(--bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.muted{color:var(--muted)}.od{color:var(--danger);font-weight:600}.soon{color:var(--warn);font-weight:600}.ok{color:var(--accent)}
+:root[data-theme="light"] .ok{color:var(--teal)}
+.empty{color:var(--soft);padding:12px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:600;padding:10px 18px;border-radius:999px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92%}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px;padding-top:20px;flex-wrap:wrap}
+.brand b{font-weight:800;letter-spacing:.08em}.brand .div{width:1px;height:18px;background:var(--line)}
+.brand .lbl{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+:root[data-theme="light"] .brand .lbl{color:var(--teal)}
+.brand .sp{flex:1}.who{font-size:12.5px;color:var(--soft)}
+h1.title{font-size:clamp(26px,4vw,34px);font-weight:800;text-transform:uppercase;color:var(--ink);margin:18px 0 2px;line-height:1.1}
+.sub{color:var(--soft);font-style:italic;font-size:14px;min-height:1.5em}
+nav.tabs{display:flex;gap:8px;overflow-x:auto;padding:16px 0 14px;scrollbar-width:none}
+.tab{border:1px solid var(--teal);background:transparent;padding:6px 16px;border-radius:999px;font-weight:600;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap;text-decoration:none}
+.tab[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+</style>
+<header><div class="wrap">
+  <div class="brand"><b>IOXIO</b><span class="div"></span><span class="lbl">Project portfolio</span><span class="sp"></span>
+    <span class="who" id="who"></span><a class="btn sm ghost" id="mpLink" hidden style="text-decoration:none;display:inline-flex;align-items:center">Money Penny ↗</a><button class="btn sm ghost" id="themeBtn" type="button">Light / dark</button><button class="btn sm ghost" id="outBtn" type="button" hidden>Sign out</button></div>
+  <h1 class="title" id="title">Project portfolio</h1><div class="sub" id="sub">Linked to Money Penny</div>
+  <nav class="tabs" id="tabs" hidden>
+    <a class="tab" href="#portfolio">Portfolio</a><a class="tab" href="#deliveries">Deliveries</a>
+    <a class="tab" href="#week">My hours</a><a class="tab" href="#calendar">From calendar</a>
+  </nav>
+</div></header>
+
+<style>
+main{padding:24px 0 60px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
+.stat b{display:block;font-size:30px;font-weight:800;color:var(--ink);line-height:1.2}.stat span{color:var(--soft);font-size:12.5px}
+.stat.hi{background:var(--accent);border-color:var(--accent)}.stat.hi b,.stat.hi span{color:var(--accent-ink)}
+.stat.alert{border-color:var(--danger)}.stat.alert b{color:var(--danger)}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.toolbar h2{font-size:22px;margin:0;font-weight:800;text-transform:uppercase;color:var(--ink);flex:1 1 auto}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:16px}
+.panel h3{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+:root[data-theme="light"] .panel h3{color:var(--teal)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);vertical-align:top;font-size:13.5px}
+thead th{border-top:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover{background:var(--surface2)}
+.nm{font-weight:700;color:var(--ink)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid var(--teal);border-radius:6px;padding:0 6px;color:var(--ink);white-space:nowrap}
+.pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.pill.active{border-color:var(--teal);color:var(--ink)}.pill.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bar{height:8px;border-radius:4px;background:var(--bg);border:1px solid var(--line);overflow:hidden;min-width:80px;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--accent)}.bar.over i{background:var(--danger)}
+:root[data-theme="light"] .bar i{background:var(--teal)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted);font-size:12px}.stack td:empty{display:none}.wrap{padding:0 14px}}
+</style>
+<main class="wrap" id="view"><div class="empty">Loading…</div></main>
+
+<style>
+.tl{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 0;overflow:hidden}
+.tl-row{display:grid;grid-template-columns:minmax(90px,28%) minmax(0,1fr);height:30px}.tl-row span.lb{padding:6px 10px 0;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+.tl-track{position:relative}
+.tl-bar{position:absolute;top:8px;height:14px;border-radius:4px;background:var(--surface2);border:1px solid var(--teal);overflow:hidden}
+.tl-bar i{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.75}.tl-bar.late{border-color:var(--danger)}
+.tl-ms{position:absolute;top:9px;width:12px;height:12px;transform:rotate(45deg);background:var(--accent)}.tl-ms.late{background:var(--danger)}
+.tl-today{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);opacity:.6;z-index:1}
+.grid-wk td.cell{cursor:pointer;text-align:right;min-width:52px}.grid-wk td.cell:hover{background:var(--accent-soft)}
+.grid-wk td.cell.zero{color:var(--muted)}.grid-wk tfoot td{font-weight:700;color:var(--ink)}
+.grid-wk th.today,.grid-wk td.today{background:var(--accent-soft)}
+.ev{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.ev:first-child{border-top:0}.ev input[type=checkbox]{width:20px;height:20px;margin-top:3px;accent-color:var(--teal)}
+.ev .t{font-weight:600;color:var(--ink)}.ev select{max-width:260px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px}
+.note{background:var(--surface2);border-left:3px solid var(--accent);border-radius:8px;padding:10px 14px;font-size:13.5px;color:var(--soft)}
+code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12.5px;overflow-wrap:anywhere}
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(560px,calc(100% - 24px));background:var(--surface);color:var(--text)}
+dialog::backdrop{background:rgba(5,10,14,.65)}
+.form{padding:22px;display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - 40px);overflow-y:auto}
+.form h2{margin:0;font-size:19px;font-weight:800;text-transform:uppercase;color:var(--ink)}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.form input,.form select,.form textarea{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink);width:100%}
+.form .hint{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.form .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.form .acts{display:flex;gap:8px;align-items:center;margin-top:4px}.form .acts .sp{flex:1}
+.form .err{color:var(--danger);font-size:12.5px;text-transform:none;letter-spacing:0}
+.login{max-width:440px}.login input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;margin:8px 0 12px}
+@media(max-width:600px){.form .row2{grid-template-columns:1fr}.ev{grid-template-columns:28px minmax(0,1fr)}.ev .r{grid-column:2}}
+</style>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js"></script>
+<script>
+{
+/* ================= CONFIG ================= */
+const CONFIG={
+  SUPABASE_URL:"https://zteojxbvikbgvelllkjx.supabase.co",
+  SUPABASE_KEY:"sb_publishable_DCyWPtmOwBtzk-xlbywAyw_coW2t5hv",   // publishable key: safe in the browser, access is enforced by row level security
+  GOOGLE_CLIENT_ID:"",   // paste the OAuth client ID from Google Cloud here to turn on the calendar features
+  MONEY_PENNY_URL:"../"  // Money Penny lives one folder up
+};
+const COLS=["projects","ptasks","pactuals","team","stakeholders"];
+const DEMO=/[?&]demo\b/.test(location.search);
+if(CONFIG.MONEY_PENNY_URL){const l=document.getElementById("mpLink");l.href=CONFIG.MONEY_PENNY_URL;l.hidden=false}
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const nowIso=()=>new Date().toISOString();
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const parseD=s=>new Date(s+"T00:00");
+const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const monday=s=>{const d=parseD(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)};
+const fmtD=s=>{if(!s)return"–";const d=parseD(s.slice(0,10));if(isNaN(d))return s;const o={day:"numeric",month:"short"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString("en-GB",o)};
+const fmtH=h=>{h=Math.round((Number(h)||0)*100)/100;return (h%1?h.toFixed(2).replace(/0$/,""):String(h))+" h"};
+const fmtE=n=>n==null||n===""?"–":new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(Number(n));
+const num=v=>{const n=Number(String(v??"").replace(",","."));return isNaN(n)?0:n};
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2800)}
+
+/* ================= state ================= */
+const S={projects:{},ptasks:{},pactuals:{},team:{},stakeholders:{}};
+const UI={week:monday(today()),person:"",calWeek:monday(today()),cal:null,calMap:{},calSel:{},showDone:false};
+let sb=null,ME={email:"",name:"",admin:false};
+const list=c=>Object.values(S[c]||{});
+const lc=s=>String(s||"").toLowerCase();
+
+/* ================= data layer (Money Penny's mp_docs table) ================= */
+async function loadAll(){
+  if(DEMO)return;
+  const {data,error}=await sb.from("mp_docs").select("collection,id,data").in("collection",COLS);
+  if(error)throw error;
+  for(const c of COLS)S[c]={};
+  for(const r of data)S[r.collection][r.id]={...r.data,id:r.id};
+}
+async function put(col,id,data){
+  const prev=S[col][id];S[col][id]=data;render();
+  if(DEMO)return true;
+  const {error}=await sb.from("mp_docs").upsert({collection:col,id,data,updated_at:nowIso(),updated_by:ME.email});
+  if(error){if(prev)S[col][id]=prev;else delete S[col][id];render();
+    toast(/row-level|permission|policy/i.test(error.message)?"Not saved: you are not a member of this project.":"Couldn't save. Check your connection and try again.");return false}
+  return true;
+}
+async function del(col,id){
+  const prev=S[col][id];delete S[col][id];render();
+  if(DEMO)return;
+  const {error}=await sb.from("mp_docs").delete().match({collection:col,id});
+  if(error){S[col][id]=prev;render();toast("Couldn't delete that.")}
+}
+
+/* ================= people ================= */
+function people(){
+  const m=new Map();
+  for(const t of list("team"))if(t.email)m.set(lc(t.email),{email:lc(t.email),name:t.name||t.email.split("@")[0]});
+  for(const p of list("projects"))for(const e of p.members||[])if(!m.has(lc(e)))m.set(lc(e),{email:lc(e),name:e.split("@")[0]});
+  if(ME.email&&!m.has(ME.email))m.set(ME.email,{email:ME.email,name:ME.name});
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+const nameOf=email=>(people().find(p=>p.email===lc(email))||{}).name||email||"";
+
+/* ================= derived ================= */
+const hoursE=()=>list("pactuals").filter(a=>a.type==="hours");
+const projTasks=pid=>list("ptasks").filter(t=>t.projectId===pid).sort((a,b)=>(a.order||0)-(b.order||0)||(a.end||"").localeCompare(b.end||""));
+const projHours=pid=>hoursE().filter(a=>a.projectId===pid);
+const sumH=a=>a.reduce((s,x)=>s+num(x.hours),0);
+const taskHours=tid=>sumH(hoursE().filter(a=>a.taskId===tid));
+const isDone=t=>num(t.progress)>=100;
+const isLate=t=>!isDone(t)&&t.end&&t.end<today();
+const planned=p=>num(p.plannedHours)||projTasks(p.id).reduce((s,t)=>s+num(t.plannedHours),0);
+const custName=p=>(S.stakeholders[p.customerId]||{}).name||"";
+const nextDelivery=pid=>projTasks(pid).filter(t=>!isDone(t)&&t.kind!=="phase").sort((a,b)=>(a.end||"9").localeCompare(b.end||"9"))[0];
+const myProjects=()=>list("projects").filter(p=>ME.admin||(p.members||[]).map(lc).includes(ME.email));
+const rateFor=(p,email)=>{const r=(p.rates||{})[lc(email)];return r!=null&&r!==""?num(r):(p.defaultRate!=null&&p.defaultRate!==""?num(p.defaultRate):"")};
+function dueCls(t){if(isDone(t)||!t.end)return"";if(t.end<today())return"od";if(t.end<=addDays(today(),7))return"soon";return""}
+
+/* ================= render ================= */
+function setHead(title,sub){$("#title").textContent=title;$("#sub").textContent=sub||""}
+function render(){
+  if(!ME.email)return;
+  const h=location.hash.slice(1)||"portfolio";
+  document.querySelectorAll("#tabs .tab").forEach(a=>a.setAttribute("aria-current",h===a.getAttribute("href").slice(1)||(h.startsWith("project-")&&a.getAttribute("href")==="#portfolio")?"page":"false"));
+  const v=$("#view");
+  if(h.startsWith("project-")&&S.projects[h.slice(8)])v.innerHTML=vProject(S.projects[h.slice(8)]);
+  else if(h==="deliveries")v.innerHTML=vDeliveries();
+  else if(h==="week")v.innerHTML=vWeek();
+  else if(h==="calendar")v.innerHTML=vCalendar();
+  else v.innerHTML=vPortfolio();
+}
+
+function vPortfolio(){
+  setHead("Project portfolio",DEMO?"Demo data – nothing is saved":"Detail lives here; Money Penny shows the roll-up");
+  const td=today(),wk=monday(td),ps=list("projects").sort((a,b)=>(a.status==="done")-(b.status==="done")||(a.end||"9").localeCompare(b.end||"9"));
+  const act=ps.filter(p=>p.status!=="done"),tasks=list("ptasks").filter(t=>S.projects[t.projectId]);
+  const late=tasks.filter(isLate),soon=tasks.filter(t=>!isDone(t)&&t.end>=td&&t.end<=addDays(td,14));
+  const myWk=sumH(hoursE().filter(a=>lc(a.personEmail)===ME.email&&a.date>=wk&&a.date<=addDays(wk,6)));
+  const teamMo=sumH(hoursE().filter(a=>(a.date||"").slice(0,7)===td.slice(0,7)));
+  const rows=ps.filter(p=>UI.showDone||p.status!=="done").map(p=>{
+    const bk=sumH(projHours(p.id)),pl=planned(p),nd=nextDelivery(p.id),lt=projTasks(p.id).filter(isLate).length;
+    const pct=pl?Math.min(100,bk/pl*100):0;
+    return `<tr class="click" data-go="project-${esc(p.id)}"><td data-l="Project"><span class="nm">${esc(p.name)}</span> ${p.code?`<span class="tag">${esc(p.code)}</span>`:""}<div class="muted">${esc(custName(p))}${p.owner?` · ${esc(p.owner)}`:""}</div></td>
+      <td data-l="Status"><span class="pill ${esc(p.status||"active")}">${esc(p.status||"active")}</span></td>
+      <td data-l="Period">${fmtD(p.start)} – ${fmtD(p.end)}</td>
+      <td data-l="Hours" class="num">${fmtH(bk)}${pl?` <span class="muted">/ ${fmtH(pl)}</span><div class="bar ${bk>pl?"over":""}"><i style="width:${pct}%"></i></div>`:""}</td>
+      <td data-l="Next delivery">${nd?`${esc(nd.title)}<div class="${dueCls(nd)||"muted"}">${fmtD(nd.end)}</div>`:`<span class="muted">None open</span>`}</td>
+      <td data-l="Late" class="num">${lt?`<span class="od">${lt}</span>`:"–"}</td></tr>`}).join("");
+  return `<div class="stats">
+    <div class="stat hi"><b>${fmtH(myWk)}</b><span>My hours this week</span></div>
+    <div class="stat"><b>${act.length}</b><span>Ongoing projects</span></div>
+    <div class="stat"><b>${soon.length}</b><span>Deliveries due in 14 days</span></div>
+    <div class="stat ${late.length?"alert":""}"><b>${late.length}</b><span>Late deliveries</span></div>
+    <div class="stat"><b>${fmtH(teamMo)}</b><span>Team hours this month</span></div></div>
+  <div class="toolbar"><h2>Projects</h2><label class="muted" style="font-size:13px"><input type="checkbox" data-act="toggle-done" ${UI.showDone?"checked":""}> Show finished</label>
+    <button class="btn primary" data-act="add-project">New project</button></div>
+  ${rows?`<div class="panel scroll" style="padding:4px 6px"><table class="stack"><thead><tr><th>Project</th><th>Status</th><th>Period</th><th class="num">Hours booked</th><th>Next delivery</th><th class="num">Late</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    :`<div class="panel empty">No projects yet. Create one here or in Money Penny – both use the same list.</div>`}`;
+}
+
+function timeline(p,ts){
+  const dated=ts.filter(t=>t.start||t.end);if(!dated.length)return"";
+  const s0=[p.start,...dated.map(t=>t.start||t.end)].filter(Boolean).sort()[0],e0=[p.end,...dated.map(t=>t.end||t.start)].filter(Boolean).sort().pop();
+  const span=Math.max(1,(parseD(e0)-parseD(s0))/864e5+1),x=d=>((parseD(d)-parseD(s0))/864e5)/span*100;
+  const td=today(),tx=td>=s0&&td<=e0?`<div class="tl-today" style="left:${x(td)}%" title="Today"></div>`:"";
+  return `<div class="tl" aria-label="Delivery timeline">${dated.map(t=>{const a=t.start||t.end,b=t.end||t.start,late=isLate(t);
+    const mark=t.kind==="milestone"?`<div class="tl-ms ${late?"late":""}" style="left:calc(${x(b)}% - 6px)"></div>`
+      :`<div class="tl-bar ${late?"late":""}" style="left:${x(a)}%;width:${Math.max(.8,(x(b)-x(a))+100/span)}%"><i style="width:${Math.min(100,num(t.progress))}%"></i></div>`;
+    return `<div class="tl-row"><span class="lb" title="${esc(t.title)}">${esc(t.title)}</span><div class="tl-track">${tx}${mark}</div></div>`}).join("")}</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">${fmtD(s0)} – ${fmtD(e0)}</div>`;
+}
+
+function vProject(p){
+  setHead(p.name,[custName(p),p.code?`Calendar tag [${p.code}]`:"No calendar tag yet"].filter(Boolean).join(" · "));
+  const ts=projTasks(p.id),hrs=projHours(p.id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")),bk=sumH(hrs),pl=planned(p);
+  const cost=hrs.reduce((s,a)=>s+num(a.hours)*num(a.rate),0);
+  const byP={};for(const a of hrs){const k=a.personEmail||a.person||"?";byP[k]=(byP[k]||0)+num(a.hours)}
+  const tRows=ts.map(t=>{const h=taskHours(t.id),ph=num(t.plannedHours);
+    return `<tr class="click" data-act="edit-task" data-id="${esc(t.id)}"><td data-l="Delivery"><span class="nm" style="${t.kind==="phase"?"text-transform:uppercase;font-size:12px;letter-spacing:.06em":""}">${esc(t.title)}</span> ${t.code?`<span class="tag">${esc(t.code)}</span>`:""}<div class="muted">${esc(t.kind||"task")}${t.owner?` · ${esc(t.owner)}`:""}</div></td>
+      <td data-l="Dates">${t.kind==="milestone"?"":fmtD(t.start)+" – "}<span class="${dueCls(t)}">${fmtD(t.end)}</span>${isLate(t)?` <span class="od">late</span>`:""}</td>
+      <td data-l="Hours" class="num">${fmtH(h)}${ph?` <span class="muted">/ ${fmtH(ph)}</span><div class="bar ${h>ph?"over":""}"><i style="width:${Math.min(100,h/ph*100)}%"></i></div>`:""}</td>
+      <td data-l="Progress" class="num">${isDone(t)?`<span class="ok">Done</span>`:num(t.progress)+" %"}</td>
+      <td data-l="" class="num"><button class="btn sm" data-act="log" data-pid="${esc(p.id)}" data-tid="${esc(t.id)}">Log hours</button>${CONFIG.GOOGLE_CLIENT_ID||DEMO?` <button class="btn sm ghost" data-act="block" data-tid="${esc(t.id)}">Book time</button>`:""}</td></tr>`}).join("");
+  return `<div class="toolbar"><a class="btn ghost" href="#portfolio">← All projects</a><span style="flex:1"></span>
+    <button class="btn" data-act="edit-project" data-id="${esc(p.id)}">Edit project</button><button class="btn primary" data-act="add-task" data-pid="${esc(p.id)}">Add delivery</button></div>
+  <div class="stats"><div class="stat hi"><b>${fmtH(bk)}</b><span>Hours booked${pl?` of ${fmtH(pl)} planned`:""}</span></div>
+    <div class="stat"><b>${fmtE(cost)}</b><span>Value of hours (rate × hours)</span></div>
+    <div class="stat"><b>${ts.filter(t=>!isDone(t)).length}</b><span>Open deliveries</span></div>
+    <div class="stat ${ts.some(isLate)?"alert":""}"><b>${ts.filter(isLate).length}</b><span>Late</span></div>
+    <div class="stat"><b>${fmtD(p.end)}</b><span>Project end</span></div></div>
+  <section class="panel"><h3>Deliveries and milestones</h3>${ts.length?timeline(p,ts)+`<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Delivery</th><th>Dates</th><th class="num">Hours</th><th class="num">Progress</th><th></th></tr></thead><tbody>${tRows}</tbody></table></div>`
+    :`<div class="empty">Break the project into deliveries and milestones. Each can have planned hours and its own calendar tag.</div>`}</section>
+  <section class="panel"><h3>Hours by person</h3>${Object.keys(byP).length?`<div class="scroll"><table><tbody>${Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([k,h])=>`<tr><td>${esc(nameOf(k)||k)}</td><td class="num">${fmtH(h)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No hours booked yet.</div>`}</section>
+  <section class="panel"><div class="toolbar" style="margin:0 0 6px"><h3 style="flex:1;margin:0">Hours log</h3><button class="btn sm primary" data-act="log" data-pid="${esc(p.id)}">Log hours</button></div>
+    ${hrs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Person</th><th>Delivery</th><th>Note</th><th class="num">Hours</th></tr></thead><tbody>${hrs.slice(0,200).map(a=>`<tr class="click" data-act="edit-hours" data-id="${esc(a.id)}"><td data-l="Date">${fmtD(a.date)}</td><td data-l="Person">${esc(a.person||nameOf(a.personEmail))}</td><td data-l="Delivery">${esc((S.ptasks[a.taskId]||{}).title||"–")}</td><td data-l="Note">${esc(a.description||"")}${a.source==="calendar"?` <span class="pill">calendar</span>`:""}</td><td data-l="Hours" class="num">${fmtH(a.hours)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Nothing logged yet.</div>`}</section>
+  <section class="panel"><h3>Team</h3><div>${(p.members||[]).map(e=>`<span class="pill" style="margin:0 6px 6px 0">${esc(nameOf(e))}${rateFor(p,e)!==""?` · ${fmtE(rateFor(p,e))}/h`:""}</span>`).join("")||`<span class="muted">No members – only admins can see this project.</span>`}</div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Only project members can book hours here. Add or remove them with “Edit project”.</p></section>`;
+}
+
+function vDeliveries(){
+  setHead("Deliveries","Every open delivery and milestone across your projects");
+  const td=today(),ts=list("ptasks").filter(t=>S.projects[t.projectId]&&t.kind!=="phase"&&!isDone(t)).sort((a,b)=>(a.end||"9").localeCompare(b.end||"9"));
+  const g=[["Late",ts.filter(t=>t.end&&t.end<td),"od"],["Next 14 days",ts.filter(t=>t.end>=td&&t.end<=addDays(td,14))],["Later",ts.filter(t=>t.end>addDays(td,14))],["No date",ts.filter(t=>!t.end)]];
+  const row=t=>{const p=S.projects[t.projectId],ph=num(t.plannedHours),h=taskHours(t.id);return `<tr class="click" data-go="project-${esc(p.id)}"><td data-l="Due" class="${dueCls(t)}">${fmtD(t.end)}</td><td data-l="Delivery"><span class="nm">${esc(t.title)}</span>${t.kind==="milestone"?` <span class="pill">milestone</span>`:""}</td><td data-l="Project">${esc(p.name)}</td><td data-l="Owner">${esc(t.owner||"–")}</td><td data-l="Hours" class="num">${fmtH(h)}${ph?` / ${fmtH(ph)}`:""}</td><td data-l="Progress" class="num">${num(t.progress)} %</td></tr>`};
+  const body=g.filter(x=>x[1].length).map(([l,a,c])=>`<section class="panel"><h3 class="${c||""}" style="${c?"color:var(--danger)":""}">${l} · ${a.length}</h3><div class="scroll"><table class="stack"><thead><tr><th>Due</th><th>Delivery</th><th>Project</th><th>Owner</th><th class="num">Hours</th><th class="num">Progress</th></tr></thead><tbody>${a.map(row).join("")}</tbody></table></div></section>`).join("");
+  return body||`<div class="panel empty">No open deliveries. Add them inside a project.</div>`;
+}
+
+function vWeek(){
+  const who=UI.person||ME.email,ws=UI.week,days=[...Array(7)].map((_,i)=>addDays(ws,i)),td=today();
+  setHead(who===ME.email?"My hours":`Hours: ${nameOf(who)}`,`Week ${isoWeek(ws)} · ${fmtD(ws)} – ${fmtD(days[6])}`);
+  const es=hoursE().filter(a=>lc(a.personEmail)===who&&a.date>=ws&&a.date<=days[6]);
+  const keys=[...new Set(es.map(a=>a.projectId+"|"+(a.taskId||"")))];
+  const rows=keys.map(k=>{const [pid,tid]=k.split("|"),p=S.projects[pid]||{name:"(no access)"};
+    return `<tr><td data-l="Project"><span class="nm">${esc(p.name)}</span><div class="muted">${esc((S.ptasks[tid]||{}).title||"General")}</div></td>${days.map(d=>{const h=sumH(es.filter(a=>a.projectId===pid&&(a.taskId||"")===tid&&a.date===d));return `<td data-l="${fmtD(d)}" class="cell ${h?"":"zero"} ${d===td?"today":""}" data-act="cell" data-pid="${esc(pid)}" data-tid="${esc(tid)}" data-d="${d}">${h?fmtH(h).replace(" h",""):"·"}</td>`}).join("")}<td class="num" data-l="Total"><b>${fmtH(sumH(es.filter(a=>a.projectId===pid&&(a.taskId||"")===tid)))}</b></td></tr>`}).join("");
+  const opts=people().map(p=>`<option value="${esc(p.email)}" ${p.email===who?"selected":""}>${esc(p.name)}${p.email===ME.email?" (me)":""}</option>`).join("");
+  return `<div class="toolbar"><button class="btn sm" data-act="wk" data-n="-7" aria-label="Previous week">←</button><button class="btn sm" data-act="wk" data-n="0">This week</button><button class="btn sm" data-act="wk" data-n="7" aria-label="Next week">→</button>
+    <span style="flex:1"></span><select class="btn sm" data-act="person" aria-label="Person">${opts}</select>
+    ${who===ME.email?`<button class="btn primary" data-act="log">Log hours</button>`:""}</div>
+  <section class="panel scroll">${rows?`<table class="grid-wk stack"><thead><tr><th>Project / delivery</th>${days.map(d=>`<th class="num ${d===td?"today":""}">${parseD(d).toLocaleDateString("en-GB",{weekday:"short"})} ${parseD(d).getDate()}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Total</td>${days.map(d=>`<td class="num">${fmtH(sumH(es.filter(a=>a.date===d))).replace(" h","")}</td>`).join("")}<td class="num">${fmtH(sumH(es))}</td></tr></tfoot></table>`
+    :`<div class="empty">No hours this week. Use “Log hours”, or pull them in from the calendar.</div>`}</section>
+  ${es.length?`<section class="panel"><h3>Entries</h3><div class="scroll"><table class="stack"><tbody>${es.sort((a,b)=>a.date.localeCompare(b.date)).map(a=>`<tr class="click" data-act="edit-hours" data-id="${esc(a.id)}"><td data-l="Date">${fmtD(a.date)}</td><td data-l="Project">${esc((S.projects[a.projectId]||{}).name||"")}</td><td data-l="Note">${esc(a.description||"")}${a.source==="calendar"?` <span class="pill">calendar</span>`:""}</td><td data-l="Hours" class="num">${fmtH(a.hours)}</td></tr>`).join("")}</tbody></table></div></section>`:""}`;
+}
+function isoWeek(s){const d=parseD(s);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/864e5-3+((w1.getDay()+6)%7))/7)}
+
+/* ================= calendar ================= */
+function tagIndex(){const m={};for(const p of myProjects())if(p.code)m[lc(p.code)]={pid:p.id,tid:""};
+  for(const t of list("ptasks"))if(t.code&&S.projects[t.projectId])m[lc(t.code)]={pid:t.projectId,tid:t.id};return m}
+function matchEvent(title){const ix=tagIndex();for(const m of String(title||"").matchAll(/\[([^\]]+)\]/g)){const k=lc(m[1].trim());if(ix[k])return ix[k]}return null}
+const bookedEv=id=>hoursE().find(a=>a.calEventId===id&&lc(a.personEmail)===ME.email);
+function vCalendar(){
+  const ws=UI.calWeek,we=addDays(ws,6);
+  setHead("Hours from calendar",`Week ${isoWeek(ws)} · events tagged like [${(myProjects().find(p=>p.code)||{}).code||"HELSA"}] are matched to projects`);
+  if(!CONFIG.GOOGLE_CLIENT_ID&&!DEMO)return `<section class="panel"><h3>Calendar not connected yet</h3><p>To read and book Google Calendar events, an admin pastes a Google OAuth client ID into <code>GOOGLE_CLIENT_ID</code> at the top of this page (steps are in the setup guide). Until then, log hours by hand under “My hours”.</p></section>${tagHelp()}`;
+  const nav=`<div class="toolbar"><button class="btn sm" data-act="cw" data-n="-7" aria-label="Previous week">←</button><button class="btn sm" data-act="cw" data-n="0">This week</button><button class="btn sm" data-act="cw" data-n="7" aria-label="Next week">→</button><span style="flex:1"></span>
+    ${UI.cal?`<button class="btn" data-act="cal-load">Refresh</button><button class="btn primary" data-act="cal-book" ${Object.values(UI.calSel).some(Boolean)?"":"disabled"}>Book selected</button>`:`<button class="btn primary" data-act="cal-connect">Connect Google Calendar</button>`}</div>`;
+  if(!UI.cal)return nav+`<section class="panel"><p>Connect your Google Calendar to see this week's meetings. Events with a project tag in the title are ticked for you; untagged ones can be assigned by hand.</p></section>`+tagHelp();
+  const evs=UI.cal.filter(e=>e.date>=ws&&e.date<=we);
+  const popts=sel=>`<option value="">Not project work</option>`+myProjects().filter(p=>p.status!=="done").map(p=>`<option value="${esc(p.id)}|" ${sel===p.id+"|"?"selected":""}>${esc(p.name)}</option>`+projTasks(p.id).filter(t=>t.kind!=="phase").map(t=>`<option value="${esc(p.id)}|${esc(t.id)}" ${sel===p.id+"|"+t.id?"selected":""}>&nbsp;&nbsp;↳ ${esc(t.title)}</option>`).join("")).join("");
+  const rows=evs.map(e=>{const b=bookedEv(e.id),m=UI.calMap[e.id]??(matchEvent(e.title)?`${matchEvent(e.title).pid}|${matchEvent(e.title).tid}`:"");
+    return `<div class="ev"><input type="checkbox" aria-label="Book ${esc(e.title)}" data-act="cal-sel" data-id="${esc(e.id)}" ${b?"disabled checked":UI.calSel[e.id]?"checked":""}>
+      <div><div class="t">${esc(e.title||"(no title)")}</div><div class="muted">${fmtD(e.date)} · ${esc(e.time)} · ${fmtH(e.hours)}</div></div>
+      <div class="r">${b?`<span class="ok">Booked to ${esc((S.projects[b.projectId]||{}).name||"")}</span>`:`<select data-act="cal-map" data-id="${esc(e.id)}" aria-label="Project for ${esc(e.title)}">${popts(m)}</select>`}</div></div>`}).join("");
+  const tot=evs.filter(e=>UI.calSel[e.id]&&!bookedEv(e.id)).reduce((s,e)=>s+e.hours,0);
+  return nav+`<section class="panel"><h3>${evs.length} events · ${fmtH(tot)} selected</h3>${rows||`<div class="empty">No timed events this week.</div>`}</section>`+tagHelp();
+}
+function tagHelp(){const ix=Object.entries(tagIndex());return `<section class="panel"><h3>Calendar tags</h3><p class="muted" style="margin:0 0 8px">Put a tag in square brackets anywhere in an event title. A project tag books to the project; a delivery tag books straight to that delivery.</p>
+  ${ix.length?ix.map(([k,v])=>`<span class="tag" style="margin:0 6px 6px 0">[${esc(k.toUpperCase())}] → ${esc(S.projects[v.pid].name)}${v.tid?" / "+esc(S.ptasks[v.tid].title):""}</span>`).join(""):`<span class="muted">No tags yet. Set one under “Edit project”.</span>`}</section>`}
+
+let gTok=null,gExp=0;
+function gToken(){return new Promise((res,rej)=>{
+  if(DEMO)return res("demo");
+  if(gTok&&Date.now()<gExp)return res(gTok);
+  if(!window.google||!google.accounts){const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=()=>gToken().then(res,rej);s.onerror=()=>rej(new Error("Google sign-in didn't load"));document.head.appendChild(s);return}
+  const c=google.accounts.oauth2.initTokenClient({client_id:CONFIG.GOOGLE_CLIENT_ID,scope:"https://www.googleapis.com/auth/calendar.events",login_hint:ME.email,
+    callback:r=>{if(r.error)return rej(new Error(r.error));gTok=r.access_token;gExp=Date.now()+(r.expires_in-60)*1000;res(gTok)}});
+  c.requestAccessToken();
+})}
+async function calLoad(){
+  const ws=UI.calWeek,we=addDays(ws,7);
+  try{
+    let items;
+    if(DEMO)items=demoEvents(ws);
+    else{const t=await gToken();const u=`https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(parseD(ws).toISOString())}&timeMax=${encodeURIComponent(parseD(we).toISOString())}`;
+      const r=await fetch(u,{headers:{Authorization:"Bearer "+t}});if(!r.ok)throw new Error("Calendar returned "+r.status);items=(await r.json()).items||[]}
+    const evs=items.filter(e=>e.start&&e.start.dateTime&&e.status!=="cancelled"&&!(e.attendees||[]).some(a=>a.self&&a.responseStatus==="declined")).map(e=>{
+      const s=new Date(e.start.dateTime),en=new Date(e.end.dateTime);
+      return {id:e.id,title:e.summary||"",date:ymd(s),time:`${pad(s.getHours())}:${pad(s.getMinutes())}–${pad(en.getHours())}:${pad(en.getMinutes())}`,hours:Math.round((en-s)/36e5*4)/4}});
+    const keep=(UI.cal||[]).filter(e=>e.date<ws||e.date>=we);UI.cal=[...keep,...evs];
+    for(const e of evs)if(!bookedEv(e.id)&&UI.calSel[e.id]===undefined&&matchEvent(e.title))UI.calSel[e.id]=true;
+    render();
+  }catch(err){toast("Couldn't read the calendar: "+err.message)}
+}
+async function calBook(){
+  const evs=(UI.cal||[]).filter(e=>UI.calSel[e.id]&&!bookedEv(e.id));let n=0,skip=0;
+  for(const e of evs){const m=UI.calMap[e.id]??(matchEvent(e.title)?`${matchEvent(e.title).pid}|${matchEvent(e.title).tid}`:"");
+    if(!m){skip++;continue}const [pid,tid]=m.split("|"),p=S.projects[pid];if(!p){skip++;continue}
+    const id=uid();if(await put("pactuals",id,hoursDoc({id,projectId:pid,taskId:tid,date:e.date,hours:e.hours,description:e.title.replace(/\[[^\]]+\]/g,"").trim(),source:"calendar",calEventId:e.id})))n++}
+  UI.calSel={};render();toast(`${n} event${n===1?"":"s"} booked`+(skip?`, ${skip} skipped (no project chosen)`:""));
+}
+async function calCreate(t,v){
+  const p=S.projects[t.projectId],tag=t.code||p.code;
+  const start=new Date(`${v.date}T${v.time}`),end=new Date(start.getTime()+num(v.hours)*36e5);
+  const ev={summary:`${tag?`[${tag}] `:""}${t.title}`,description:`Work block for ${p.name} – booked from the project portfolio.`,start:{dateTime:start.toISOString()},end:{dateTime:end.toISOString()}};
+  try{if(!DEMO){const tok=await gToken();const r=await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events",{method:"POST",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:JSON.stringify(ev)});if(!r.ok)throw new Error("status "+r.status)}
+    toast(`Work block added to your calendar on ${fmtD(v.date)}`+(tag?"":" (set a project tag so it is matched automatically)"));UI.cal=null}
+  catch(e){toast("Couldn't create the calendar event: "+e.message)}
+}
+
+/* ================= forms ================= */
+function field(f,v){v=v??f.def??"";const lab=`${esc(f.label)}${f.hint?` <span class="hint">${esc(f.hint)}</span>`:""}`;
+  if(f.type==="row")return `<div class="row2">${f.fields.map(x=>field(x,f._v[x.k])).join("")}</div>`;
+  if(f.type==="select")return `<label>${lab}<select name="${f.k}">${f.options.map(([a,b])=>`<option value="${esc(a)}" ${String(a)===String(v)?"selected":""}>${esc(b)}</option>`).join("")}</select></label>`;
+  if(f.type==="textarea")return `<label>${lab}<textarea name="${f.k}" rows="3">${esc(v)}</textarea></label>`;
+  return `<label>${lab}<input name="${f.k}" type="${f.type||"text"}" value="${esc(v)}" ${f.type==="number"?'inputmode="decimal" step="any" min="0"':""} ${f.ph?`placeholder="${esc(f.ph)}"`:""}><span class="err" hidden></span></label>`}
+function openForm({title,fields,values={},onSave,onDelete,save="Save"}){
+  const d=$("#dlg");fields.forEach(f=>{if(f.type==="row")f._v=values});
+  d.innerHTML=`<form class="form" novalidate><h2>${esc(title)}</h2>${fields.map(f=>field(f,values[f.k])).join("")}<div class="acts">${onDelete?`<button type="button" class="btn danger" data-del>Delete</button>`:""}<span class="sp"></span><button type="button" class="btn ghost" data-x>Cancel</button><button class="btn primary">${esc(save)}</button></div></form>`;
+  const fm=d.querySelector("form"),flat=fields.flatMap(f=>f.type==="row"?f.fields:[f]);
+  fm.querySelector("[data-x]").onclick=()=>d.close();
+  const db=fm.querySelector("[data-del]");if(db)db.onclick=()=>{if(db.classList.contains("armed")){d.close();onDelete()}else{db.classList.add("armed");db.textContent="Click again to delete"}};
+  fm.onsubmit=e=>{e.preventDefault();const o={};let bad=null;
+    for(const f of flat){const el=fm.elements[f.k];let x=el.value.trim();if(f.type==="number")x=x===""?"":num(x);o[f.k]=x;const er=el.parentElement.querySelector(".err");
+      if(f.req&&(x===""||x===0&&f.type==="number")){if(er){er.hidden=false;er.textContent=f.label+" is required."}bad=bad||el}else if(er)er.hidden=true}
+    if(bad){bad.focus();return}d.close();onSave(o)};
+  d.showModal();setTimeout(()=>fm.querySelector("input,select,textarea")?.focus(),30);
+}
+const pOpts=()=>myProjects().filter(p=>p.status!=="done").sort((a,b)=>a.name.localeCompare(b.name)).map(p=>[p.id,p.name]);
+const tOpts=pid=>[["","General (no delivery)"],...(pid?projTasks(pid).filter(t=>t.kind!=="phase").map(t=>[t.id,t.title]):[])];
+function hoursDoc(o){const p=S.projects[o.projectId],me=people().find(x=>x.email===ME.email)||ME;
+  return {type:"hours",amount:0,lineId:"",ref:"",person:me.name,personEmail:ME.email,rate:rateFor(p,ME.email),createdAt:nowIso(),updatedAt:nowIso(),source:"manual",calEventId:"",taskId:"",description:"",...o,hours:num(o.hours)}}
+function hoursForm(a,pre={}){
+  const cur=a||{date:today(),...pre},mine=!a||lc(a.personEmail)===ME.email||ME.admin;
+  const show=pid=>openForm({title:a?"Edit hours":"Log hours",values:{...cur,projectId:pid},save:a?"Save":"Log hours",
+    fields:[{k:"projectId",label:"Project",type:"select",options:a&&!pOpts().some(x=>x[0]===a.projectId)?[[a.projectId,(S.projects[a.projectId]||{}).name||"Project"],...pOpts()]:pOpts()},
+      {k:"taskId",label:"Delivery",type:"select",options:tOpts(pid)},
+      {type:"row",fields:[{k:"date",label:"Date",type:"date",req:true},{k:"hours",label:"Hours",type:"number",req:true,ph:"e.g. 2.5"}]},
+      {k:"description",label:"What was done",type:"textarea"}],
+    onSave:v=>{if(!mine)return toast("You can only change your own hours.");const id=a?a.id:uid();put("pactuals",id,a?{...a,...v,hours:num(v.hours),updatedAt:nowIso()}:hoursDoc({id,...v}));if(!a)toast(`${fmtH(v.hours)} logged`)},
+    onDelete:a&&mine?()=>del("pactuals",a.id):null});
+  if(!pOpts().length&&!a)return toast("You are not a member of any open project yet.");
+  show(cur.projectId||pOpts()[0][0]);
+  const sel=$("#dlg select[name=projectId]");sel.onchange=()=>{const t=$("#dlg select[name=taskId]");t.innerHTML=tOpts(sel.value).map(([x,y])=>`<option value="${esc(x)}">${esc(y)}</option>`).join("")};
+}
+function projectForm(p){
+  const cust=[["","No customer"],...list("stakeholders").filter(s=>s.category==="Customer").sort((a,b)=>a.name.localeCompare(b.name)).map(s=>[s.id,s.name])];
+  const ppl=people(),mem=(p?.members||[ME.email]).map(lc);
+  openForm({title:p?"Edit project":"New project",values:p||{status:"active",start:today(),owner:ME.name},save:p?"Save":"Create project",
+    fields:[{k:"name",label:"Project name",req:true},
+      {type:"row",fields:[{k:"code",label:"Calendar tag",hint:"(letters, e.g. HELSA)",ph:"HELSA"},{k:"customerId",label:"Customer",type:"select",options:cust}]},
+      {type:"row",fields:[{k:"start",label:"Start",type:"date"},{k:"end",label:"End",type:"date"}]},
+      {type:"row",fields:[{k:"status",label:"Status",type:"select",options:[["active","Active"],["onhold","On hold"],["done","Done"]]},{k:"owner",label:"Project lead"}]},
+      {type:"row",fields:[{k:"plannedHours",label:"Planned hours",type:"number",hint:"(blank = sum of deliveries)"},{k:"defaultRate",label:"Hourly rate €",type:"number"}]},
+      {k:"description",label:"Description",type:"textarea"}],
+    onSave:v=>{const code=String(v.code||"").toUpperCase().replace(/[^A-Z0-9_-]/g,"");
+      const clash=list("projects").find(x=>x.code&&x.code===code&&(!p||x.id!==p.id))||list("ptasks").find(t=>t.code===code);
+      if(code&&clash)return toast(`Tag [${code}] is already in use.`);
+      const members=[...document.querySelectorAll("#memPick input:checked")].map(i=>i.value);
+      if(!members.includes(ME.email)&&!ME.admin)members.push(ME.email);
+      const id=p?p.id:uid();put("projects",id,{...(p||{dealId:"",createdAt:nowIso()}),...v,code,members,id,updatedAt:nowIso()});if(!p)location.hash="project-"+id},
+    onDelete:p&&ME.admin?()=>{if(projHours(p.id).length||projTasks(p.id).length)return toast("Remove its deliveries and hours first, or set status to Done.");del("projects",p.id);location.hash="portfolio"}:null});
+  $("#dlg textarea").closest("label").insertAdjacentHTML("afterend",`<fieldset id="memPick" style="border:1px solid var(--line);border-radius:8px;padding:8px 12px"><legend class="hint" style="font-size:12px">Members (can see and book hours)</legend>${ppl.map(x=>`<label style="flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--ink)"><input type="checkbox" value="${esc(x.email)}" ${mem.includes(x.email)?"checked":""} style="width:auto"> ${esc(x.name)} <span class="hint">${esc(x.email)}</span></label>`).join("")}</fieldset>`);
+}
+function taskForm(t,pid){
+  const p=S.projects[t?t.projectId:pid];const ts=projTasks(p.id);
+  openForm({title:t?"Edit delivery":"Add delivery",values:t||{kind:"task",start:today(),progress:0},
+    fields:[{k:"title",label:"Title",req:true},
+      {type:"row",fields:[{k:"kind",label:"Type",type:"select",options:[["task","Delivery / task"],["milestone","Milestone"],["phase","Phase"]]},{k:"code",label:"Calendar tag",hint:"(optional)",ph:`${p.code||"PROJ"}-D1`}]},
+      {type:"row",fields:[{k:"start",label:"Start",type:"date"},{k:"end",label:"Due",type:"date"}]},
+      {type:"row",fields:[{k:"plannedHours",label:"Planned hours",type:"number"},{k:"progress",label:"Progress %",type:"number"}]},
+      {type:"row",fields:[{k:"owner",label:"Owner"},{k:"dependsOn",label:"Depends on",type:"select",options:[["","Nothing"],...ts.filter(x=>!t||x.id!==t.id).map(x=>[x.id,x.title])]}]},
+      {k:"notes",label:"Notes",type:"textarea"}],
+    onSave:v=>{const code=String(v.code||"").toUpperCase().replace(/[^A-Z0-9_-]/g,"");
+      if(code&&(list("projects").some(x=>x.code===code)||list("ptasks").some(x=>x.code===code&&(!t||x.id!==t.id))))return toast(`Tag [${code}] is already in use.`);
+      const id=t?t.id:uid();if(v.kind==="milestone")v.start=v.end;v.progress=Math.max(0,Math.min(100,num(v.progress)));
+      put("ptasks",id,{...(t||{parentId:"",order:ts.length+1,createdAt:nowIso(),projectId:p.id}),...v,code,id,updatedAt:nowIso()})},
+    onDelete:t?()=>{if(hoursE().some(a=>a.taskId===t.id))return toast("Hours are booked on this delivery; move them first.");del("ptasks",t.id)}:null});
+}
+function blockForm(t){openForm({title:`Book time: ${t.title}`,values:{date:today(),time:"09:00",hours:2},save:"Add to calendar",
+  fields:[{type:"row",fields:[{k:"date",label:"Date",type:"date",req:true},{k:"time",label:"Start",type:"time",req:true}]},{k:"hours",label:"Length in hours",type:"number",req:true}],
+  onSave:v=>calCreate(t,v)})}
+
+/* ================= events ================= */
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-go]");if(g&&!e.target.closest("button")){location.hash=g.dataset.go;return}
+  const el=e.target.closest("[data-act]");if(!el)return;const a=el.dataset.act,id=el.dataset.id;
+  if(a==="add-project")projectForm();
+  else if(a==="edit-project")projectForm(S.projects[id]);
+  else if(a==="add-task")taskForm(null,el.dataset.pid);
+  else if(a==="edit-task")taskForm(S.ptasks[id]);
+  else if(a==="log"){e.stopPropagation();hoursForm(null,{projectId:el.dataset.pid,taskId:el.dataset.tid||""})}
+  else if(a==="block"){e.stopPropagation();blockForm(S.ptasks[el.dataset.tid])}
+  else if(a==="edit-hours")hoursForm(S.pactuals[id]);
+  else if(a==="wk"){UI.week=+el.dataset.n?addDays(UI.week,+el.dataset.n):monday(today());render()}
+  else if(a==="cw"){UI.calWeek=+el.dataset.n?addDays(UI.calWeek,+el.dataset.n):monday(today());if(UI.cal)calLoad();else render()}
+  else if(a==="cell"){const es=hoursE().filter(x=>lc(x.personEmail)===(UI.person||ME.email)&&x.projectId===el.dataset.pid&&(x.taskId||"")===el.dataset.tid&&x.date===el.dataset.d);
+    if(es.length===1)hoursForm(es[0]);else if((UI.person||ME.email)===ME.email)hoursForm(null,{projectId:el.dataset.pid,taskId:el.dataset.tid,date:el.dataset.d})}
+  else if(a==="cal-connect"||a==="cal-load")calLoad();
+  else if(a==="cal-book")calBook();
+});
+document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
+  if(a==="toggle-done"){UI.showDone=el.checked;render()}
+  else if(a==="person"){UI.person=el.value===ME.email?"":el.value;render()}
+  else if(a==="cal-sel"){UI.calSel[el.dataset.id]=el.checked;render()}
+  else if(a==="cal-map"){UI.calMap[el.dataset.id]=el.value;if(el.value)UI.calSel[el.dataset.id]=true;render()}});
+window.addEventListener("hashchange",()=>{render();window.scrollTo({top:0})});
+window.addEventListener("focus",()=>{if(ME.email&&!DEMO&&!$("#dlg").open)loadAll().then(render).catch(()=>{})});
+
+/* ================= theme ================= */
+function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem("pp-theme",t)}catch(e){}}
+try{theme(localStorage.getItem("pp-theme")||"dark")}catch(e){theme("dark")}
+$("#themeBtn").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+
+/* ================= auth + boot ================= */
+function loginView(msg){
+  setHead("Project portfolio","Sign in with the same email you use for Money Penny");
+  $("#view").innerHTML=`<section class="panel login"><h3>Sign in</h3><form id="lf"><label for="em" class="muted" style="font-size:13px">Work email</label><input id="em" type="email" autocomplete="email" required placeholder="name@ioxio.com"><button class="btn primary">Email me a sign-in link</button></form><p class="muted" id="lmsg" style="font-size:13px">${esc(msg||"")}</p></section>`;
+  $("#lf").onsubmit=async e=>{e.preventDefault();const em=$("#em").value.trim();$("#lmsg").textContent="Sending…";
+    const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});
+    $("#lmsg").textContent=error?"Couldn't send the link: "+error.message:"Check your inbox and open the link on this device."};
+}
+async function start(user){
+  ME.email=lc(user.email);
+  if(!DEMO){const {data}=await sb.from("mp_members").select("*").maybeSingle();
+    if(!data||!data.can_projects){$("#view").innerHTML=`<section class="panel"><h3>No project access</h3><p>${esc(ME.email)} is not set up for projects in Money Penny. Ask an admin to add you to the member list with project access.</p></section>`;$("#outBtn").hidden=false;return}
+    ME.admin=!!data.is_admin;
+    try{await loadAll()}catch(e){$("#view").innerHTML=`<div class="panel">Couldn't load data: ${esc(e.message)}</div>`;return}}
+  ME.name=(list("team").find(t=>lc(t.email)===ME.email)||{}).name||ME.email.split("@")[0];
+  $("#who").textContent=ME.name+(ME.admin?" · admin":"");$("#tabs").hidden=false;$("#outBtn").hidden=DEMO;render();
+}
+$("#outBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+function demoData(){
+  const td=today(),m=monday(td),P=(id,o)=>S.projects[id]={id,members:["kirsi@demo","oskar@demo","pirkka@demo"],status:"active",...o};
+  [["tk","Kirsi"],["to","Oskar"],["tp","Pirkka"]].forEach(([id,n])=>S.team[id]={id,name:n,email:n.toLowerCase()+"@demo"});
+  S.stakeholders.c1={id:"c1",name:"Port of Helsinki",category:"Customer"};S.stakeholders.c2={id:"c2",name:"Efore",category:"Customer"};
+  P("p1",{name:"Port logistics PoC",code:"HELSA",customerId:"c1",owner:"Kirsi",start:addDays(td,-30),end:addDays(td,60),defaultRate:120});
+  P("p2",{name:"Digital product passport",code:"EFORE",customerId:"c2",owner:"Oskar",start:addDays(td,-10),end:addDays(td,90),defaultRate:110,plannedHours:200});
+  const T=(id,pid,o)=>S.ptasks[id]={id,projectId:pid,kind:"task",progress:0,...o};
+  T("t1","p1",{title:"Discovery workshops",start:addDays(td,-30),end:addDays(td,-5),plannedHours:40,progress:100,owner:"Kirsi",order:1});
+  T("t2","p1",{title:"Data model and API mapping",start:addDays(td,-6),end:addDays(td,-1),plannedHours:60,progress:60,owner:"Oskar",code:"HELSA-API",order:2});
+  T("t3","p1",{title:"Pilot release",kind:"milestone",start:addDays(td,10),end:addDays(td,10),order:3});
+  T("t4","p1",{title:"Pilot run and report",start:addDays(td,11),end:addDays(td,55),plannedHours:80,owner:"Pirkka",order:4});
+  T("t5","p2",{title:"Requirements",start:addDays(td,-10),end:addDays(td,8),plannedHours:30,progress:40,owner:"Oskar",order:1});
+  const H=(d,pid,tid,h,desc,who="kirsi@demo")=>{const id=uid()+Math.random().toString(36).slice(2,4);S.pactuals[id]={id,type:"hours",projectId:pid,taskId:tid,date:d,hours:h,description:desc,personEmail:who,person:who.split("@")[0].replace(/^./,c=>c.toUpperCase()),rate:120,source:"manual"}};
+  H(addDays(m,0),"p1","t2",3,"API mapping session");H(addDays(m,1),"p1","t2",2.5,"Schema review");H(addDays(m,1),"p2","t5",1.5,"Kick-off");H(addDays(m,-5),"p1","t1",6,"Workshop 2");H(addDays(m,-3),"p1","t2",4,"Mapping","oskar@demo");H(addDays(m,2),"p2","t5",5,"Requirement interviews","oskar@demo");
+}
+function demoEvents(ws){const E=(d,h,len,t)=>({id:"ev"+d+h,summary:t,start:{dateTime:new Date(`${addDays(ws,d)}T${pad(h)}:00`).toISOString()},end:{dateTime:new Date(new Date(`${addDays(ws,d)}T${pad(h)}:00`).getTime()+len*36e5).toISOString()}});
+  return [E(0,9,1,"[HELSA] Weekly status"),E(1,13,2,"[HELSA-API] API design with port IT"),E(2,10,1.5,"[EFORE] Requirements interview"),E(3,15,1,"Team lunch"),E(4,9,.5,"Investor call")]}
+
+if(DEMO){demoData();start({email:"kirsi@demo"});ME.admin=true;render()}
+else if(!window.supabase){$("#view").innerHTML=`<div class="panel">The sign-in library didn't load. Check your connection and reload.</div>`}
+else{sb=supabase.createClient(CONFIG.SUPABASE_URL,CONFIG.SUPABASE_KEY);
+  sb.auth.getSession().then(({data})=>{if(data.session)start(data.session.user);else loginView()});
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==="SIGNED_IN"&&s&&!ME.email)start(s.user)})}
+}
+</script>
+</body>
+</html>
