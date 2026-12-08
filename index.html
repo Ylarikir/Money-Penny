@@ -35,7 +35,7 @@
   --accent:#0F1C24;--accent-ink:#9BF9C2;--accent-soft:rgba(26,166,183,.12);--teal:#137F8C;--late:#1AA6B7;
   --warn:#8A5A00;--warn-soft:#FBF0DA;--danger:#B23A31;--danger-soft:#FBE7E5;--shadow:0 12px 40px rgba(15,28,36,.18);--logo-filter:invert(1);color-scheme:light}
 *,*::before,*::after{box-sizing:inherit}
-html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg);overflow-y:scroll;scrollbar-gutter:stable}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14.5px;line-height:1.55;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--teal)}
@@ -51,7 +51,14 @@ header.top{background:var(--bg)}
 .brandbar .div{width:1px;height:20px;background:var(--line)}
 .brandbar .lbl{font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 :root[data-theme="light"] .brandbar .lbl{color:var(--teal)}
-.top-row{display:flex;align-items:flex-start;gap:12px;padding-top:26px;flex-wrap:wrap}
+.top-row{display:flex;align-items:flex-start;gap:12px;padding-top:26px;flex-wrap:wrap;min-height:96px}
+.round-sub{min-height:1.5em}
+.navrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;min-height:56px}
+.navrow .secswitch{margin-top:0}
+.secacts{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:720px){.top-row>div:first-child{min-width:0;flex:1 1 100%}.round-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.secacts{width:100%;min-height:34px;flex-wrap:nowrap;overflow-x:auto}.top-row{min-height:0}}
+nav.tabs{margin-top:16px}
+header.top .meter-block{padding:18px 0 0}
 .round-name{font-size:34px;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0;text-transform:uppercase;color:var(--ink)}
 .round-sub{color:var(--soft);font-size:14px;margin-top:6px;font-style:italic;font-weight:500}
 .sp{flex:1}
@@ -370,16 +377,16 @@ dialog::backdrop{background:rgba(5,10,14,.65)}
         <div class="round-sub" id="roundSub"></div>
       </div>
       <span class="sp"></span>
-      <button class="btn sm inv-only" data-act="export">Export report</button>
-      <button class="btn sm w inv-only" data-act="edit-round">Round settings</button>
-      <button class="btn sm w inv-only" data-act="add-meeting">Schedule meeting</button>
       <button class="btn sm" id="themeBtn" data-act="theme" aria-label="Change colour theme">☾ Dark</button>
       <button class="btn sm" data-act="team">Team</button>
       <button class="btn sm primary w" data-act="add-any">+ Add new</button>
     </div>
-    <div id="secswitch"></div>
-    <div class="meter-block" id="meter"></div>
+    <div class="navrow"><div id="secswitch"></div><span class="sp"></span>
+      <div class="secacts"><button class="btn sm inv-only" data-act="export">Export report</button>
+      <button class="btn sm w inv-only" data-act="edit-round">Round settings</button>
+      <button class="btn sm w inv-only" data-act="add-meeting">Schedule meeting</button></div></div>
     <nav class="tabs" role="tablist" id="tabs"></nav>
+    <div class="meter-block" id="meter"></div>
   </div>
 </header>
 <main class="wrap" id="view"><div class="loading">Loading your round…</div></main>
@@ -721,7 +728,9 @@ function closeDrawer(){UI.openInv=null;UI.openSh=null;UI.openDeal=null;renderDra
 function render(){
   if(!UI.ready)return;
   renderHeader();
-  {const hideRound=sectionOf(UI.tab)!=="investor"||!mpAccess().investor;$("#meter").style.display=hideRound?"none":"";$("#roundSub").style.display=hideRound?"none":"";$("#tabs").style.marginTop=hideRound?"20px":""}
+  {const sx=sectionOf(UI.tab),hideRound=sx!=="investor"||!mpAccess().investor;$("#meter").style.display=hideRound?"none":"";
+    if(sx==="sales"){const od=list("deals").filter(dealOpen).length,ow=list("offers").filter(o=>o.status==="sent").length;$("#roundSub").textContent=`Sales: ${od} open deal${od===1?"":"s"}, ${ow} offer${ow===1?"":"s"} awaiting reply, ${list("stakeholders").length} stakeholders`}
+    else if(sx==="projects"){const op=list("projects").filter(p=>p.status!=="done").length,lt=list("ptasks").filter(itemLate).length;$("#roundSub").textContent=`Projects: ${op} ongoing project${op===1?"":"s"}${lt?`, ${lt} late item${lt===1?"":"s"}`:""}`}}
   const v=$("#view");const active=document.activeElement;const searching=active&&active.hasAttribute&&active.hasAttribute("data-search");const fqk=active&&active.dataset?active.dataset.fq:null;const caret=searching||fqk?active.selectionStart:0;
   v.innerHTML={overview:vOverview,pipeline:vPipeline,investors:vInvestors,tasks:vTasks,timeline:vTimeline,stakeholders:vStakeholders,sales:vSales,projects:vProjects,gantt:vGantt,ptasks:vPTasks}[UI.tab]();
   if(searching){const s=v.querySelector("[data-search]");if(s){s.focus();s.setSelectionRange(caret,caret)}}
