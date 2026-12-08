@@ -124,3 +124,42 @@ create or replace view public.mp_api_budget_actuals with (security_invoker = tru
   from public.mp_docs where collection = 'pactuals';
 revoke all on public.mp_api_projects, public.mp_api_budget_lines, public.mp_api_budget_actuals from anon;
 grant select on public.mp_api_projects, public.mp_api_budget_lines, public.mp_api_budget_actuals to authenticated;
+
+-- ===================================================================
+-- 7) Network-osio: kumppanit, neuvonantajat, julkinen sektori ym. (kategoria muu kuin Customer)
+--    näkyvät kaikille Money Pennyn käyttäjille. Asiakkaat (Customer) ja niiden
+--    keskustelut, seurannat ja palaverit näkyvät vain Sales-oikeudella.
+create or replace function public.mp_can_doc(coll text, doc jsonb)
+returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select case
+    when coll in ('projects','ptasks','pbudget','pactuals') then exists (
+      select 1 from public.mp_members m
+      where lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and m.can_projects
+        and (
+          m.is_admin
+          or (coll = 'projects' and coalesce(doc -> 'members', '[]'::jsonb) ? lower(m.email))
+          or (coll <> 'projects' and exists (
+                select 1 from public.mp_docs p
+                where p.collection = 'projects' and p.id = doc ->> 'projectId'
+                  and coalesce(p.data -> 'members', '[]'::jsonb) ? lower(m.email)))
+        )
+    )
+    when coll in ('stakeholders','shlog','shtasks','shmeetings') then exists (
+      select 1 from public.mp_members m
+      where lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and (m.can_investor or m.can_sales or m.can_projects)
+        and (
+          m.can_sales
+          or (case when coll = 'stakeholders' then coalesce(doc ->> 'category','') <> 'Customer'
+              else coalesce((select s.data ->> 'category' from public.mp_docs s
+                             where s.collection = 'stakeholders' and s.id = doc ->> 'shId'), '') <> 'Customer'
+              end)
+        )
+    )
+    else public.mp_can(coll)
+  end;
+$$;

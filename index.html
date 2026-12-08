@@ -175,7 +175,7 @@ ul.clean{list-style:none;margin:0;padding:0}
 .prio.medium{border-color:var(--teal);color:var(--ink)}
 .tabgrp{align-self:center;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 2px 0 4px;white-space:nowrap}
 .tabgrp:not(:first-child){margin-left:12px;padding-left:16px;border-left:1px solid var(--line)}
-.no-inv .inv-only,.sec-sales .inv-only{display:none!important}
+.no-inv .inv-only,.sec-sales .inv-only,.sec-net .inv-only{display:none!important}
 .fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .fq{flex:1 1 170px;min-width:130px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:13px}
 .fq::placeholder{color:var(--muted)}
@@ -520,17 +520,19 @@ function renderHeader(){
   const openT=list("tasks").filter(t=>t.status!=="done").length;
   const AC=mpAccess();document.body.classList.toggle("no-inv",!AC.investor);document.body.classList.toggle("no-sales",!AC.sales);
   const invTabs=[["overview","Overview"],["pipeline","Pipeline"],["investors","Investors & contacts",inv.length],["tasks","Tasks",openT],["timeline","Timeline"]];
-  const salesTabs=[["sales-overview","Overview"],["sales-pipeline","Pipeline",list("deals").filter(dealOpen).length],["sales-offers","Offers",list("offers").filter(o=>o.status==="sent").length],["sales-followups","Follow-ups",list("dealtasks").filter(t=>t.status!=="done").length],["stakeholders","Stakeholders",list("stakeholders").length]];
+  const salesTabs=[["sales-overview","Overview"],["sales-pipeline","Pipeline",list("deals").filter(dealOpen).length],["sales-offers","Offers",list("offers").filter(o=>o.status==="sent").length],["sales-followups","Follow-ups",list("dealtasks").filter(t=>t.status!=="done").length],["customers","Customers",list("stakeholders").filter(s=>s.category==="Customer").length]];
+  const netTabs=[["net-overview","Overview"],["network","Contacts",list("stakeholders").filter(s=>s.category!=="Customer").length],["net-followups","Follow-ups",list("shtasks").filter(t=>t.status!=="done"&&S.stakeholders[t.shId]&&S.stakeholders[t.shId].category!=="Customer").length]];
+  if(UI.tab==="stakeholders")UI.tab=UI.shScope==="cust"?"customers":(UI.shView==="followups"?"net-followups":"network");
   const projTabs=[["projects","Projects",list("projects").filter(p=>p.status!=="done").length],["gantt","Timeline"],["ptasks","Tasks",list("ptasks").filter(t=>t.kind!=="phase"&&num(t.progress)<100).length]];
-  const allowed=[...(AC.investor?invTabs.map(t=>t[0]):[]),...(AC.sales?["sales","stakeholders"]:[]),...(AC.projects?PROJ_TABS:[])];
+  const allowed=[...(AC.investor?invTabs.map(t=>t[0]):[]),...(AC.sales?["sales","customers"]:[]),...NET_TABS,...(AC.projects?PROJ_TABS:[])];
   if(!allowed.includes(UI.tab))UI.tab=AC.investor?"overview":AC.sales?"sales":"projects";
   const sec=sectionOf(UI.tab);
   const cur=UI.tab==="sales"?"sales-"+(UI.dlView||"overview"):UI.tab;
-  if(sec==="sales")UI.lastSales=cur;else if(sec==="projects")UI.lastProj=cur;else UI.lastInv=cur;
-  document.body.classList.toggle("sec-sales",sec==="sales");document.body.classList.toggle("sec-proj",sec==="projects");
+  if(sec==="sales")UI.lastSales=cur;else if(sec==="network")UI.lastNet=cur;else if(sec==="projects")UI.lastProj=cur;else UI.lastInv=cur;
+  document.body.classList.toggle("sec-sales",sec==="sales");document.body.classList.toggle("sec-proj",sec==="projects");document.body.classList.toggle("sec-net",sec==="network");
   const tb=([k,l,n])=>`<button class="tab" role="tab" aria-selected="${cur===k}" data-tab="${k}">${l}${n?`<span class="n">${n}</span>`:""}</button>`;
-  $("#tabs").innerHTML=(sec==="sales"?salesTabs:sec==="projects"?projTabs:invTabs).map(tb).join("");
-  const secs=[["investor","Investor",AC.investor],["sales","Sales",AC.sales],["projects","Projects",AC.projects]].filter(x=>x[2]);
+  $("#tabs").innerHTML=(sec==="sales"?salesTabs:sec==="network"?netTabs:sec==="projects"?projTabs:invTabs).map(tb).join("");
+  const secs=[["investor","Investor",AC.investor],["sales","Sales",AC.sales],["network","Network",true],["projects","Projects",AC.projects]].filter(x=>x[2]);
   $("#secswitch").innerHTML=secs.length>1?`<div class="secswitch" role="tablist" aria-label="Section">${secs.map(([k,l])=>`<button class="secbtn" role="tab" aria-selected="${sec===k}" data-section="${k}">${l}</button>`).join("")}</div>`:"";
   {const l=$("#brandLbl");if(l)l.textContent=secs.map(x=>x[1]).join(" · ")||"CRM"}
   $("#foot").textContent=mode==="shared"?"Changes are saved and shared live with everyone who has access to this page.":"Changes are saved in this browser only.";
@@ -730,9 +732,10 @@ function render(){
   renderHeader();
   {const sx=sectionOf(UI.tab),hideRound=sx!=="investor"||!mpAccess().investor;$("#meter").style.display=hideRound?"none":"";
     if(sx==="sales"){const od=list("deals").filter(dealOpen).length,ow=list("offers").filter(o=>o.status==="sent").length;$("#roundSub").textContent=`Sales: ${od} open deal${od===1?"":"s"}, ${ow} offer${ow===1?"":"s"} awaiting reply, ${list("stakeholders").length} stakeholders`}
+    else if(sx==="network"){const n=list("stakeholders").filter(s=>s.category!=="Customer").length,o=list("shtasks").filter(t=>t.status!=="done"&&S.stakeholders[t.shId]&&S.stakeholders[t.shId].category!=="Customer").length;$("#roundSub").textContent=`Network: ${n} partners and other contacts, ${o} open follow-up${o===1?"":"s"}`}
     else if(sx==="projects"){const op=list("projects").filter(p=>p.status!=="done").length,lt=list("ptasks").filter(itemLate).length;$("#roundSub").textContent=`Projects: ${op} ongoing project${op===1?"":"s"}${lt?`, ${lt} late item${lt===1?"":"s"}`:""}`}}
   const v=$("#view");const active=document.activeElement;const searching=active&&active.hasAttribute&&active.hasAttribute("data-search");const fqk=active&&active.dataset?active.dataset.fq:null;const caret=searching||fqk?active.selectionStart:0;
-  v.innerHTML={overview:vOverview,pipeline:vPipeline,investors:vInvestors,tasks:vTasks,timeline:vTimeline,stakeholders:vStakeholders,sales:vSales,projects:vProjects,gantt:vGantt,ptasks:vPTasks}[UI.tab]();
+  v.innerHTML={overview:vOverview,pipeline:vPipeline,investors:vInvestors,tasks:vTasks,timeline:vTimeline,customers:()=>{if(UI.shScope!=="cust")UI.shView="list";UI.shScope="cust";return vStakeholders()},network:()=>{UI.shScope="net";UI.shView="list";return vStakeholders()},"net-followups":()=>{UI.shScope="net";UI.shView="followups";return vStakeholders()},"net-overview":vNetOverview,sales:vSales,projects:vProjects,gantt:vGantt,ptasks:vPTasks}[UI.tab]();
   if(searching){const s=v.querySelector("[data-search]");if(s){s.focus();s.setSelectionRange(caret,caret)}}
   if(fqk){const s=document.querySelector(`[data-fq="${fqk}"]`);if(s){s.focus();try{s.setSelectionRange(caret,caret)}catch(e){}}}
   if(UI.openInv&&!S.investors[UI.openInv])UI.openInv=null;
@@ -795,7 +798,7 @@ function moveInvToSh(i,v){
   for(const d of invDiscs(i.id)){const id=uid();const {investorId,...r}=d;put("shlog",id,{...r,id,shId:sid});del("discussions",d.id)}
   for(const m of list("meetings").filter(m=>m.investorId===i.id)){const id=uid();const {investorId,...r}=m;put("shmeetings",id,{...r,id,shId:sid,prepTaskId:tmap[m.prepTaskId]||""});for(const t of list("shtasks").filter(t=>t.meetingId===m.id))put("shtasks",t.id,{...t,meetingId:id});del("meetings",m.id)}
   del("investors",i.id);
-  UI.tab="stakeholders";UI.shView="list";closeDrawer();render();openSh(sid);toast(`${i.name} moved to stakeholders`);
+  UI.shScope=v.category==="Customer"?"cust":"net";UI.tab=v.category==="Customer"?"customers":"network";UI.shView="list";closeDrawer();render();openSh(sid);toast(`${i.name} moved to stakeholders`);
 }
 function moveShForm(s){
   const nd=list("deals").filter(d=>d.customerId===s.id).length,np=list("projects").filter(p=>p.customerId===s.id).length;
@@ -940,9 +943,9 @@ const SH_STATUS=[["active","Active"],["warm","Warm"],["dormant","Dormant"]];
 const SH_O={active:1,warm:.55,dormant:.25};
 UI.openSh=null;UI.shCat="";UI.shView="list";UI.shFilter="open";UI.shPerson="";
 function shPeople(){const m=new Map();for(const o of [...list("shtasks").map(t=>t.owner),...list("stakeholders").map(s=>s.owner)])for(const p of splitPeople(o)){const k=p.toLowerCase();if(!m.has(k))m.set(k,p)}return [...m.values()].sort((a,b)=>a.localeCompare(b,"fi"))}
-function shSubnav(){const n=list("shtasks").filter(t=>t.status!=="done").length;return `<div role="tablist" aria-label="Stakeholder views" style="display:flex;gap:6px;margin-bottom:18px">${[["list","Stakeholders & partners",list("stakeholders").length],["followups","Follow-ups",n]].map(([k,l,c])=>`<button class="btn sm ${UI.shView===k?"primary":""}" role="tab" aria-selected="${UI.shView===k}" data-shview="${k}">${l}${c?` <span style="opacity:.7;margin-left:2px">${c}</span>`:""}</button>`).join("")}</div>`}
+function shSubnav(){if(UI.shScope!=="cust")return "";const n=scShT().filter(t=>t.status!=="done").length;return `<div role="tablist" aria-label="Stakeholder views" style="display:flex;gap:6px;margin-bottom:18px">${[["list","Customers",scSh().length],["followups","Follow-ups",n]].map(([k,l,c])=>`<button class="btn sm ${UI.shView===k?"primary":""}" role="tab" aria-selected="${UI.shView===k}" data-shview="${k}">${l}${c?` <span style="opacity:.7;margin-left:2px">${c}</span>`:""}</button>`).join("")}</div>`}
 function vShFollowups(){
-  const f=UI.shFilter,td=today(),all=list("shtasks");
+  const f=UI.shFilter,td=today(),all=scShT();
   let ts=fapply("shf",all.filter(t=>matchPerson(t,UI.shPerson)),{text:t=>[t.title,t.notes,S.stakeholders[t.shId]?.name].join(" "),ent:t=>t.shId,date:t=>t.due,mode:"due"});
   if(f==="open")ts=ts.filter(t=>t.status!=="done");else if(f==="done")ts=ts.filter(t=>t.status==="done");
   let body="";
@@ -961,7 +964,7 @@ function vShFollowups(){
     <button class="btn primary w" data-act="sh-add-task-any">Add follow-up</button></div>${strip}<div class="panel">${fbar("shf",{ph:"Search follow-ups",ents:shOpts(),entAll:"All stakeholders",mode:"due"})}${body}</div>`;
 }
 const shLogs=id=>list("shlog").filter(l=>l.shId===id).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""));
-const shTasks=id=>list("shtasks").filter(t=>t.shId===id);
+const shTasks=id=>scShT().filter(t=>t.shId===id);
 const shStatusLabel=k=>(SH_STATUS.find(s=>s[0]===k)||[,"Active"])[1];
 function shPill(k){k=k||"active";return `<span class="stage ${k==="dormant"?"passed":""}" style="--o:${SH_O[k]||1}">${esc(shStatusLabel(k))}</span>`}
 function shTaskRow(t,showSh){const s=S.stakeholders[t.shId];const dc=dueClass(t);
@@ -971,25 +974,41 @@ function shTaskRow(t,showSh){const s=S.stakeholders[t.shId];const dc=dueClass(t)
 function contactBlocks(cs,act){return (cs||[]).length?cs.map((c,ix)=>`<div class="contact"><div class="who"><b>${esc(c.name)}</b>${c.role?`<span class="meta" style="margin:0">${esc(c.role)}</span>`:""}
   <div class="lines">${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:""}${c.phone?`<a href="tel:${esc(c.phone.replace(/\s/g,""))}">${esc(c.phone)}</a>`:""}${c.linkedin?`<a href="${esc(/^https?:/i.test(c.linkedin)?c.linkedin:"https://"+c.linkedin)}" target="_blank" rel="noopener">LinkedIn profile</a>`:""}</div>
   ${c.notes?`<div class="meta" style="white-space:pre-wrap">${linkify(c.notes)}</div>`:""}</div><button class="btn sm ghost w" data-act="${act}" data-i="${ix}">Edit</button></div>`).join(""):`<div class="empty">No contact people yet.</div>`}
+const inScope=s=>!!s&&(UI.shScope==="cust"?s.category==="Customer":s.category!=="Customer");
+const scSh=()=>list("stakeholders").filter(inScope),scShT=()=>list("shtasks").filter(t=>inScope(S.stakeholders[t.shId])),scPlanned=()=>shPlanned().filter(m=>inScope(S.stakeholders[m.shId]));
+UI.shScope="net";
+function vNetOverview(){UI.shScope="net";
+  const td=today(),sh=scSh(),open=scShT().filter(t=>t.status!=="done").sort(byDue),od=open.filter(t=>t.due&&t.due<td),mt=scPlanned();
+  const logs=list("shlog").filter(l=>inScope(S.stakeholders[l.shId])).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""));
+  const fl=fapply("nd",logs,{text:x=>[x.title,x.notes,x.nextSteps,x.attendees,S.stakeholders[x.shId]?.name].join(" "),ent:x=>x.shId,date:x=>x.date,kind:x=>x.kind||"Note",mode:"past"});
+  const fm=fapply("nm",mt,{text:m=>[m.title,m.kind,m.attendees,m.notes,S.stakeholders[m.shId]?.name].join(" "),ent:m=>m.shId,date:m=>m.date,kind:m=>m.kind||"Meeting",mode:"future"});
+  const ents=byNameOpts(sh);
+  return `<div class="toolbar"><h1>Network <span class="mint">overview</span></h1><span class="sp"></span><button class="btn primary w" data-act="sh-add">Add contact</button></div>
+  <div class="stats"><div class="stat"><b>${sh.length}</b><span>Partners & network contacts</span></div><div class="stat"><b>${mt.filter(m=>m.date>=td&&m.date<=addDays(td,14)).length}</b><span>Meetings in next 14 days</span></div><div class="stat"><b>${logs.filter(l=>(l.date||"")>=addDays(td,-30)).length}</b><span>Discussions in last 30 days</span></div><div class="stat ${od.length?"alert":""}"><b>${open.length}</b><span>Open follow-ups${od.length?`, ${od.length} overdue`:""}</span></div></div>
+  <div class="grid" style="align-items:start">
+   <section class="panel"><div class="panel-head"><h2>Upcoming meetings</h2></div>${mt.length?fbar("nm",{ph:"Search meetings",ents,entAll:"All contacts",kinds:pairs(MKINDS),mode:"future"})+fcount("nm",fm.length,mt.length)+(fm.length?`<ul class="clean">${flimit("nm",fm,6).map(m=>shMeetingRow(m,true)).join("")}</ul>${fmore("nm",fm.length,6)}`:`<div class="empty">No meetings match these filters.</div>`):`<div class="empty">No meetings scheduled. Open a contact to schedule one.</div>`}</section>
+   <section class="panel"><div class="panel-head"><h2>Next follow-ups</h2><span class="sp"></span><button class="btn sm ghost" data-tab="net-followups">All follow-ups</button></div>${open.length?`<ul class="clean">${open.slice(0,7).map(t=>shTaskRow(t,true)).join("")}</ul>`:`<div class="empty">No open follow-ups.</div>`}</section>
+   <section class="panel"><div class="panel-head"><h2>Recent discussions</h2></div>${logs.length?fbar("nd",{ph:"Search discussions",ents,entAll:"All contacts",kinds:pairs(KINDS),mode:"past"})+fcount("nd",fl.length,logs.length)+(fl.length?flimit("nd",fl,5).map(x=>salesDiscBlock({...x,_src:"sh"})).join("")+fmore("nd",fl.length,5):`<div class="empty">No discussions match these filters.</div>`):`<div class="empty">Discussions logged on partners and other contacts show up here.</div>`}</section>
+  </div>`}
 function vStakeholders(){
-  const q=UI.search.toLowerCase(),all=list("stakeholders");
+  const q=UI.search.toLowerCase(),all=scSh();
   const cats=SH_CATS.filter(c=>all.some(s=>s.category===c));
   const shs=all.filter(s=>(!UI.shCat||s.category===UI.shCat)&&(!q||JSON.stringify([s.name,s.category,s.owner,s.summary,s.contacts]).toLowerCase().includes(q))).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"fi",{sensitivity:"base"}));
-  const open=list("shtasks").filter(t=>t.status!=="done").sort(byDue);
+  const open=scShT().filter(t=>t.status!=="done").sort(byDue);
   const chip=(k,l,n)=>`<button class="btn sm ${UI.shCat===k?"primary":""}" data-shcat="${esc(k)}" aria-pressed="${UI.shCat===k}">${esc(l)} <span style="opacity:.7;margin-left:2px">${n}</span></button>`;
   if(UI.shView==="followups")return vShFollowups();
-  return `${shSubnav()}<div class="toolbar"><h1>Stakeholders & <span class="mint">partners</span></h1><span class="sp"></span>
+  return `${shSubnav()}<div class="toolbar"><h1>${UI.shScope==="cust"?`Sales <span class="mint">customers</span>`:`Partners & <span class="mint">network</span>`}</h1><span class="sp"></span>
     <input class="search" type="search" placeholder="Search names, people, notes" value="${esc(UI.search)}" data-search aria-label="Search stakeholders">
-    <button class="btn primary w" data-act="sh-add">Add stakeholder</button></div>
-  <p style="margin:-8px 0 14px;font-style:italic;color:var(--soft);font-size:13.5px">Partners, advisors and other key relationships. Kept separate from the investor round.</p>
-  ${all.length?`<div role="group" aria-label="Filter by category" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${chip("","All",all.length)}${cats.map(c=>chip(c,c,all.filter(s=>s.category===c).length)).join("")}</div>`:""}
+    <button class="btn primary w" data-act="sh-add">${UI.shScope==="cust"?"Add customer":"Add contact"}</button></div>
+  <p style="margin:-8px 0 14px;font-style:italic;color:var(--soft);font-size:13.5px">${UI.shScope==="cust"?"Customers you sell to. Deals, offers and projects link to these.":"Partners, advisors, public sector and other key relationships."}</p>
+  ${all.length&&UI.shScope!=="cust"?`<div role="group" aria-label="Filter by category" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${chip("","All",all.length)}${cats.map(c=>chip(c,c,all.filter(s=>s.category===c).length)).join("")}</div>`:""}
   ${shs.length?`<div class="tbl-wrap"><table><thead><tr><th>Organisation</th><th>Category</th><th>Relationship</th><th>Contact people</th><th>Last contact</th><th>Open follow-ups</th></tr></thead><tbody>
   ${shs.map(s=>{const ot=shTasks(s.id).filter(t=>t.status!=="done");const lc=shLogs(s.id)[0]?.date;
     return `<tr data-open-sh="${esc(s.id)}"><td><div class="firm">${esc(s.name)}</div>${s.owner?`<div class="meta">Lead: ${esc(s.owner)}</div>`:""}${(()=>{const nm=shPlanned(s.id).find(m=>m.date>=today());return nm?`<div class="meta">${esc(nm.kind||"Meeting")} ${fmtDate(nm.date)}${nm.time?" "+esc(nm.time):""}</div>`:""})()}</td><td>${esc(s.category||"–")}</td><td>${shPill(s.status)}</td>
     <td>${(s.contacts||[]).map(c=>`<div class="person"><b>${esc(c.name)}</b>${c.role?` <span class="meta" style="display:inline">${esc(c.role)}</span>`:""}<br>${c.email?`<a href="mailto:${esc(c.email)}" data-stop>${esc(c.email)}</a>`:""}${c.phone?`<a href="tel:${esc(c.phone.replace(/\s/g,""))}" data-stop>${esc(c.phone)}</a>`:""}</div>`).join("")||`<span class="meta">No contacts yet</span>`}</td>
     <td>${lc?fmtDate(lc):`<span class="meta">Never</span>`}</td><td>${ot.length?`${ot.length}${ot.some(t=>dueClass(t)==="od")?` <span class="due od">overdue</span>`:""}`:`<span class="meta">None</span>`}</td></tr>`}).join("")}
   </tbody></table></div>`:`<div class="panel empty">${all.length?"No stakeholders match this search or category.":`No stakeholders yet. Add partners, advisors, public-sector contacts and other important relationships here.<br><button class="btn sm primary w" data-act="sh-add">Add stakeholder</button>`}</div>`}
-  <div class="grid" style="margin-top:18px;align-items:start"><section class="panel"><div class="panel-head"><h2>Upcoming meetings</h2></div>${shPlanned().length?(()=>{const all=shPlanned(),fm=fapply("shm",all,{text:m=>[m.title,m.kind,m.attendees,m.notes,m.location,S.stakeholders[m.shId]?.name].join(" "),ent:m=>m.shId,date:m=>m.date,kind:m=>m.kind||"Meeting",mode:"future"});return fbar("shm",{ph:"Search meetings",ents:shOpts(),entAll:"All stakeholders",kinds:pairs(MKINDS),mode:"future"})+fcount("shm",fm.length,all.length)+(fm.length?`<ul class="clean">${flimit("shm",fm,6).map(m=>shMeetingRow(m,true)).join("")}</ul>${fmore("shm",fm.length,6)}`:`<div class="empty">No meetings match these filters.</div>`)})():`<div class="empty">No meetings scheduled. Open a stakeholder to schedule one.</div>`}</section>
+  <div class="grid" style="margin-top:18px;align-items:start"><section class="panel"><div class="panel-head"><h2>Upcoming meetings</h2></div>${scPlanned().length?(()=>{const all=scPlanned(),fm=fapply("shm",all,{text:m=>[m.title,m.kind,m.attendees,m.notes,m.location,S.stakeholders[m.shId]?.name].join(" "),ent:m=>m.shId,date:m=>m.date,kind:m=>m.kind||"Meeting",mode:"future"});return fbar("shm",{ph:"Search meetings",ents:shOpts(),entAll:"All stakeholders",kinds:pairs(MKINDS),mode:"future"})+fcount("shm",fm.length,all.length)+(fm.length?`<ul class="clean">${flimit("shm",fm,6).map(m=>shMeetingRow(m,true)).join("")}</ul>${fmore("shm",fm.length,6)}`:`<div class="empty">No meetings match these filters.</div>`)})():`<div class="empty">No meetings scheduled. Open a stakeholder to schedule one.</div>`}</section>
   <section class="panel"><div class="panel-head"><h2>Open follow-ups</h2><span class="sp"></span><button class="btn sm ghost" data-shview="followups">All follow-ups</button></div>${open.length?`<ul class="clean">${open.map(t=>shTaskRow(t,true)).join("")}</ul>`:`<div class="empty">No open follow-ups with stakeholders.</div>`}</section></div>`;
 }
 function renderShDrawer(){
@@ -1018,13 +1037,13 @@ function openSh(id){UI.openInv=null;UI.openDeal=null;UI.openSh=id;renderDrawer()
 function addChooser(){
   const dlg=$("#dlg");
   const groups=[["Investor round",[["investor","Investor","Fund, angel or other investor"]]],
-    ["Stakeholders & partners",[["Customer","Customer","Existing or potential customer"],["Partner","Partner","Technology, sales or other partner"],["Supplier","Supplier","Vendor or subcontractor"],["Advisor","Advisor","Advisor or mentor"],["Public sector","Public sector","Ministry, agency or municipality"],["Ecosystem & network","Ecosystem & network","Cluster, association or network"],["Media","Media","Journalist or publication"],["Other","Other stakeholder","Any other important contact"]]],
-    ["Sales",[["deal","Sales deal","New opportunity with a customer"]]],
+    ["Sales",[["Customer","Customer","Existing or potential customer"],["deal","Sales deal","New opportunity with a customer"]]],
+    ["Network",[["Partner","Partner","Technology, sales or other partner"],["Supplier","Supplier","Vendor or subcontractor"],["Advisor","Advisor","Advisor or mentor"],["Public sector","Public sector","Ministry, agency or municipality"],["Ecosystem & network","Ecosystem & network","Cluster, association or network"],["Media","Media","Journalist or publication"],["Other","Other stakeholder","Any other important contact"]]],
     ["Projects",[["project","Project","Customer delivery or internal project"]]]];
-  dlg.innerHTML=`<div class="form"><h2>Add <span class="mint">new</span></h2><p class="meta" style="margin:0">What would you like to add?</p>${groups.filter(([g])=>g==="Investor round"?mpAccess().investor:g==="Projects"?mpAccess().projects:mpAccess().sales).map(([g,opts])=>`<div class="addsec">${esc(g)}</div><div class="addgrid">${opts.map(([k,l,d])=>`<button type="button" class="addopt" data-add="${esc(k)}"><b>${esc(l)}</b><span>${esc(d)}</span></button>`).join("")}</div>`).join("")}<div class="form-actions"><span class="sp"></span><button type="button" class="btn ghost" data-cancel>Cancel</button></div></div>`;
+  dlg.innerHTML=`<div class="form"><h2>Add <span class="mint">new</span></h2><p class="meta" style="margin:0">What would you like to add?</p>${groups.filter(([g])=>g==="Investor round"?mpAccess().investor:g==="Projects"?mpAccess().projects:g==="Network"?true:mpAccess().sales).map(([g,opts])=>`<div class="addsec">${esc(g)}</div><div class="addgrid">${opts.map(([k,l,d])=>`<button type="button" class="addopt" data-add="${esc(k)}"><b>${esc(l)}</b><span>${esc(d)}</span></button>`).join("")}</div>`).join("")}<div class="form-actions"><span class="sp"></span><button type="button" class="btn ghost" data-cancel>Cancel</button></div></div>`;
   dlg.querySelector("[data-cancel]").onclick=()=>dlg.close();
   dlg.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const k=b.dataset.add;dlg.close();closeDrawer();
-    setTimeout(()=>{if(k==="project"){UI.tab="projects";UI.openProject=null;render();projectForm()}else if(k==="investor"){UI.tab="investors";render();investorForm()}else if(k==="deal"){UI.tab="sales";render();dealForm()}else{UI.tab="stakeholders";UI.shView="list";render();shForm(null,k)}},10)});
+    setTimeout(()=>{if(k==="project"){UI.tab="projects";UI.openProject=null;render();projectForm()}else if(k==="investor"){UI.tab="investors";render();investorForm()}else if(k==="deal"){UI.tab="sales";render();dealForm()}else{UI.shScope=k==="Customer"?"cust":"net";UI.tab=k==="Customer"?"customers":"network";UI.shView="list";render();shForm(null,k)}},10)});
   dlg.showModal();setTimeout(()=>dlg.querySelector("[data-add]")?.focus(),30);
 }
 function shForm(s,cat){
@@ -1058,7 +1077,7 @@ function shLogForm(d,shId,mtg){
     onDelete:d?()=>del("shlog",d.id):null});
 }
 function shAction(a,el){const s=S.stakeholders[UI.openSh];
-  switch(a){case "sh-add":shForm();break;case "sh-move":if(s&&!RO)moveShForm(s);break;case "sh-edit":if(s)shForm(s);break;
+  switch(a){case "sh-add":shForm(null,UI.shScope==="cust"?"Customer":"Partner");break;case "sh-move":if(s&&!RO)moveShForm(s);break;case "sh-edit":if(s)shForm(s);break;
     case "sh-add-contact":if(s)contactForm(s,null,"stakeholders");break;case "sh-edit-contact":if(s)contactForm(s,Number(el.dataset.i),"stakeholders");break;
     case "sh-add-task":if(s)shTaskForm(null,s.id);break;case "sh-edit-task":if(S.shtasks[el.dataset.id])shTaskForm(S.shtasks[el.dataset.id]);break;
     case "sh-add-meeting":if(s)shMeetingForm(null,s.id);break;case "sh-edit-meeting":if(S.shmeetings[el.dataset.id])shMeetingForm(S.shmeetings[el.dataset.id]);break;
@@ -1379,7 +1398,7 @@ function salesDiscBlock(x){const isSh=x._src==="sh",s=isSh?S.stakeholders[x.shId
   ${s?`<button class="chip" data-open-sh="${esc(s.id)}">${esc(s.name)}</button>`:""}${d?`<button class="chip" data-open-deal="${esc(d.id)}">${esc(d.name)}${custName(d)?` · ${esc(custName(d))}`:""}</button>`:""}</div>
   ${x.attendees?`<div class="meta">With ${esc(x.attendees)}</div>`:""}${x.notes?`<p>${linkify(x.notes)}</p>`:""}${x.nextSteps?`<div class="next"><b>Next steps:</b> ${linkify(x.nextSteps)}</div>`:""}</div>`}
 function salesDiscPanel(){
-  const all=[...list("shlog").map(x=>({...x,_src:"sh"})),...list("deallog").map(x=>({...x,_src:"dl"}))].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""));
+  const all=[...list("shlog").filter(x=>S.stakeholders[x.shId]?.category==="Customer").map(x=>({...x,_src:"sh"})),...list("deallog").map(x=>({...x,_src:"dl"}))].sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.createdAt||"").localeCompare(a.createdAt||""));
   const org=x=>x._src==="sh"?x.shId:(S.deals[x.dealId]?.customerId||"");
   const fl=fapply("sd",all,{text:x=>[x.title,x.notes,x.nextSteps,x.attendees,x._src==="sh"?S.stakeholders[x.shId]?.name:"",x._src==="dl"?(S.deals[x.dealId]?.name+" "+custName(S.deals[x.dealId]||{})):""].join(" "),ent:org,date:x=>x.date,kind:x=>x.kind||"Note",mode:"past"});
   return `<section class="panel"><div class="panel-head"><h2>Recent discussions</h2></div>
@@ -1427,8 +1446,8 @@ function teamForm(x,name){
 const PSTATUS=[["planned","Planned"],["active","Active"],["onhold","On hold"],["done","Done"]];
 const PKINDS=[["phase","Phase"],["task","Task"],["milestone","Milestone"]];
 UI.openProject=null;UI.gScale="week";UI.pFilter="open";UI.ptPerson="";UI.ptFilter="open";
-const PROJ_TABS=["projects","gantt","ptasks"];
-function sectionOf(tab){return PROJ_TABS.includes(tab)?"projects":(tab==="sales"||tab==="stakeholders")?"sales":"investor"}
+const PROJ_TABS=["projects","gantt","ptasks"],NET_TABS=["net-overview","network","net-followups"];
+function sectionOf(tab){return PROJ_TABS.includes(tab)?"projects":NET_TABS.includes(tab)?"network":(tab==="sales"||tab==="customers")?"sales":"investor"}
 function myEmail(){return String(window.MP_USER_EMAIL||"").toLowerCase()}
 function teamByEmail(e){e=String(e||"").toLowerCase();return list("team").find(x=>String(x.email||"").toLowerCase()===e)}
 const projItems=id=>list("ptasks").filter(t=>t.projectId===id);
@@ -1854,9 +1873,10 @@ document.addEventListener("click",e=>{
   if(el.dataset.dlfilter){UI.dlFilter=el.dataset.dlfilter;render();return}
   if(el.dataset.offfilter){UI.offFilter=el.dataset.offfilter;render();return}
   if(el.dataset.dlperson!==undefined){UI.dlPerson=el.dataset.dlperson;UI.dlView="followups";UI.tab="sales";closeDrawer();render();return}
+  if(el.dataset.shview&&UI.shScope==="net"){UI.tab=el.dataset.shview==="followups"?"net-followups":"network";render();window.scrollTo({top:0});return}
   if(el.dataset.shview){UI.shView=el.dataset.shview;render();window.scrollTo({top:0});return}
   if(el.dataset.shfilter){UI.shFilter=el.dataset.shfilter;render();return}
-  if(el.dataset.shperson!==undefined){UI.shPerson=el.dataset.shperson;UI.shView="followups";UI.tab="stakeholders";closeDrawer();render();return}
+  if(el.dataset.shperson!==undefined){UI.shPerson=el.dataset.shperson;UI.shView="followups";UI.tab=UI.shScope==="cust"?"customers":"net-followups";closeDrawer();render();return}
   if(el.dataset.sort){UI.sort=el.dataset.sort;try{localStorage.setItem("crm-invsort",UI.sort)}catch(e){}render();return}
   if(el.dataset.prio!==undefined){UI.prio=el.dataset.prio;render();return}
   if(el.dataset.person!==undefined){UI.person=el.dataset.person;if(UI.tab!=="tasks"){UI.tab="tasks";closeDrawer();window.scrollTo({top:0})}render();return}
@@ -1866,7 +1886,7 @@ document.addEventListener("click",e=>{
   if(el.dataset.gscale){UI.gScale=el.dataset.gscale;render();return}
   if(el.dataset.ptfilter){UI.ptFilter=el.dataset.ptfilter;render();return}
   if(el.dataset.ptperson!==undefined){UI.ptPerson=el.dataset.ptperson;UI.tab="ptasks";closeDrawer();render();return}
-  if(el.dataset.section){const sx=el.dataset.section,t=sx==="sales"?(UI.lastSales||"sales-overview"):sx==="projects"?(UI.lastProj||"projects"):(UI.lastInv||"overview");if(t.startsWith("sales-")){UI.dlView=t.slice(6);UI.tab="sales"}else UI.tab=t;UI.search="";closeDrawer();render();window.scrollTo({top:0});return}
+  if(el.dataset.section){const sx=el.dataset.section,t=sx==="sales"?(UI.lastSales||"sales-overview"):sx==="network"?(UI.lastNet||"net-overview"):sx==="projects"?(UI.lastProj||"projects"):(UI.lastInv||"overview");if(t.startsWith("sales-")){UI.dlView=t.slice(6);UI.tab="sales"}else UI.tab=t;UI.search="";closeDrawer();render();window.scrollTo({top:0});return}
   if(el.dataset.tab){let t=el.dataset.tab;if(t.startsWith("sales-")){UI.dlView=t.slice(6);t="sales"}if(UI.tab!==t)UI.search="";UI.tab=t;closeDrawer();render();window.scrollTo({top:0});return}
   if(el.dataset.filter){UI.taskFilter=el.dataset.filter;render();return}
   const a=el.dataset.act;
